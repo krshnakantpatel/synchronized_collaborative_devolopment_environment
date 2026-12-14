@@ -6,13 +6,13 @@ export const up = (pgm) => {
             default : pgm.func("gen_random_uuid()"),
         },
 
-        username : {
+        email : {
             type : "TEXT",
             notNull : true,
             unique : true
         },
-
-        email : {
+        
+        username : {
             type : "TEXT",
             notNull : true,
             unique : true

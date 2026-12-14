@@ -19,16 +19,16 @@ export const up = (pgm) => {
       onDelete: "CASCADE",
     },
 
-    join_code_hash: {
-      type: "TEXT",
-      notNull: true,
-      unique: true,
-    },
-
     is_active: {
       type: "BOOLEAN",
       notNull: true,
       default: true,
+    },
+
+    join_code_hash: {
+      type: "TEXT",
+      notNull: true,
+      unique: true,
     },
 
     created_at: {

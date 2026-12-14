@@ -36,17 +36,17 @@ export const up = (pgm) => {
 
   pgm.addConstraint(
     "room_members",
-    "room_members_unique_membership",
+    "room_members_role_check",
     {
-      unique: ["room_id", "user_id"],
+      check: "role IN ('owner', 'editor', 'viewer')",
     }
   );
 
   pgm.addConstraint(
     "room_members",
-    "room_members_role_check",
+    "room_members_unique_membership",
     {
-      check: "role IN ('owner', 'editor', 'viewer')",
+      unique: ["room_id", "user_id"],
     }
   );
 
