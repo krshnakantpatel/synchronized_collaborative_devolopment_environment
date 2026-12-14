@@ -3,13 +3,17 @@ import { Link } from "react-router";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import AuthLayout from "../../components/auth/authLayout";
+import { loginUser } from "../../services/authService";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const [email , setEmail] = useState("");
+  const [password , setPassword] = useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // API integration comes next
+    loginUser({ email, password });
+
   };
 
   return (
@@ -24,6 +28,8 @@ export default function LoginPage() {
           </label>
           <input
             type="email"
+            value={email}
+            onChange={ e => setEmail(e.target.value)}
             required
             placeholder="you@example.com"
             className="w-full rounded-xl bg-[#151D35] border border-slate-700 px-4 py-3 outline-none focus:border-indigo-500"
@@ -40,13 +46,15 @@ export default function LoginPage() {
               type={showPassword ? "text" : "password"}
               required
               placeholder="Enter your password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
               className="w-full rounded-xl bg-[#151D35] border border-slate-700 px-4 py-3 pr-12 outline-none focus:border-indigo-500"
             />
 
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+              className="absolute cursor-pointer p-2 right-4 top-1/2 -translate-y-1/2 text-slate-400"
             >
               {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
             </button>
