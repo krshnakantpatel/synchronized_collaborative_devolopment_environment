@@ -1,19 +1,31 @@
 
-import { Link } from "react-router";
+import { Link , useNavigate } from "react-router";
+import {useDispatch , useSelector} from "react-redux";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import AuthLayout from "../../components/auth/authLayout";
-import { loginUser } from "../../services/authService";
+import { login } from "../../features/auth/authThunk";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [email , setEmail] = useState("");
   const [password , setPassword] = useState("");
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    loginUser({ email, password });
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
 
+  const { isLoading , error } = useSelector(
+    (state) => state.auth
+  );
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    const result = await dispatch(login({ email, password }));
+
+    if (login.fulfilled.match(result)) {
+      navigate("/dashboard");
+    }
   };
 
   return (
@@ -61,17 +73,24 @@ export default function LoginPage() {
           </div>
         </div>
 
+        {error && (
+          <p className="text-sm text-red-400">
+            {error}
+          </p>
+        )}
+
         <button
           type="submit"
-          className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-semibold transition-colors"
+          disabled={isLoading}
+          className="w-full cursor-pointer rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 font-semibold transition-colors"
         >
-          Sign in
+          {isLoading ? "signing in..." : "sign in"}
         </button>
       </form>
 
       <p className="text-center text-sm text-slate-400 mt-7">
         Don't have an account?{" "}
-        <Link to="/register" className="text-indigo-400 hover:text-indigo-300">
+        <Link to="/register" className="text-indigo-400 cursor-pointer hover:text-indigo-300">
           Create account
         </Link>
       </p>

@@ -110,6 +110,8 @@ export const login = async (req, res) => {
 };
 
 export const getMe = (req, res) => {
+  res.set("Cache-Control", "no-store");
+  
   return res.status(200).json({
     success: true,
     user: req.user,
