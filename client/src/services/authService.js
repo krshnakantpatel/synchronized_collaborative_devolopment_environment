@@ -1,17 +1,7 @@
+import api from "./api.js";
 
-import axios from "axios";
-
-const API_URL = import.meta.env.VITE_API_URL;
-
-const api = axios.create({
-  baseURL: API_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
-export const registerUser = async (credentials) => {
-  const response = await api.post("/api/auth/register", credentials);
+export const registerUser = async (userData) => {
+  const response = await api.post("/api/auth/register", userData);
   return response.data;
 };
 
@@ -20,14 +10,14 @@ export const loginUser = async (credentials) => {
   return response.data;
 };
 
-export const getCurrentUser = async (token) => {
-  const response = await api.get("/api/auth/me", {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
+export const getCurrentUser = async () => {
+  const response = await api.get("/api/auth/me");
   return response.data;
 };
+
+export const logoutUser = async () => {
+  const response = await api.post("/api/auth/logout");
+  return response.data;
+}
 
 export default api;
