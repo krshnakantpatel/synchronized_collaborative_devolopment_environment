@@ -1,5 +1,14 @@
 import { z } from "zod";
-import { createRoom, joinRoom , getMyRooms , getRoomDetails , closeRoom} from "../services/room.service.js";
+import { 
+  createRoom,
+  joinRoom, 
+  getMyRooms, 
+  getRoomDetails, 
+  closeRoom,
+  updateMemberRole,
+  removeMember,
+  leaveRoom
+} from "../services/room.service.js";
 
 const createRoomSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -141,6 +150,94 @@ export const closeRoomController = async (req, res) => {
       message: error.statusCode
         ? error.message
         : "Failed to close room",
+    });
+  }
+};
+
+const updateMemberRoleSchema = z.object({
+  role: z.enum(["editor", "viewer"]),
+});
+
+export const updateMemberRoleController = async (req, res) => {
+  try {
+    const validation = updateMemberRoleSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Role must be either editor or viewer",
+      });
+    }
+
+    const member = await updateMemberRole({
+      roomId: req.params.roomId,
+      ownerId: req.user.id,
+      memberId: req.params.memberId,
+      role: validation.data.role,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Member role updated successfully",
+      member,
+    });
+  } catch (error) {
+    console.error("Update member role error:", error.message);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode
+        ? error.message
+        : "Failed to update member role",
+    });
+  }
+};
+
+export const removeMemberController = async (req, res) => {
+  try {
+    const member = await removeMember({
+      roomId: req.params.roomId,
+      ownerId: req.user.id,
+      memberId: req.params.memberId,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Member removed successfully",
+      member,
+    });
+  } catch (error) {
+    console.error("Remove member error:", error.message);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode
+        ? error.message
+        : "Failed to remove member",
+    });
+  }
+};
+
+export const leaveRoomController = async (req, res) => {
+  try {
+    const result = await leaveRoom({
+      roomId: req.params.roomId,
+      userId: req.user.id,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "You have left the room successfully",
+      userId: result.user_id,
+    });
+  } catch (error) {
+    console.error("Leave room error:", error.message);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode
+        ? error.message
+        : "Failed to leave room",
     });
   }
 };

@@ -5,7 +5,10 @@ import {
   joinRoomController,
   getMyRoomsController,
   getRoomDetailsController, 
-  closeRoomController
+  closeRoomController,
+  updateMemberRoleController,
+  removeMemberController,
+  leaveRoomController
 } from "../controllers/room.controller.js";
 
 const router = express.Router();
@@ -15,5 +18,8 @@ router.post("/join" , authenticateUser , joinRoomController);
 router.get("/myrooms", authenticateUser, getMyRoomsController);
 router.get("/:roomId", authenticateUser, getRoomDetailsController);
 router.patch("/:roomId/close" , authenticateUser , closeRoomController);
+router.patch("/:roomId/members/:memberId/role", authenticateUser, updateMemberRoleController);
+router.delete("/:roomId/members/:memberId", authenticateUser, removeMemberController);
+router.delete("/:roomId/leave", authenticateUser, leaveRoomController);
 
 export default router;
