@@ -205,3 +205,208 @@ export const closeRoom = async ({ roomId, userId }) => {
 
   return result.rows[0];
 };
+
+export const updateMemberRole = async ({
+  roomId,
+  ownerId,
+  memberId,
+  role,
+}) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Verify room ownership and lock the room.
+    const roomResult = await client.query(
+      `SELECT id, owner_id, is_active
+       FROM rooms
+       WHERE id = $1
+       FOR UPDATE`,
+      [roomId]
+    );
+
+    if (roomResult.rows.length === 0) {
+      const error = new Error("Room not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const room = roomResult.rows[0];
+
+    if (room.owner_id !== ownerId) {
+      const error = new Error("Only the room owner can update member roles");
+      error.statusCode = 403;
+      throw error;
+    }
+
+    if (!room.is_active) {
+      const error = new Error("Cannot update members of a closed room");
+      error.statusCode = 409;
+      throw error;
+    }
+
+    // Check whether the target user is a member.
+    const memberResult = await client.query(
+      `SELECT role
+       FROM room_members
+       WHERE room_id = $1 AND user_id = $2`,
+      [roomId, memberId]
+    );
+
+    if (memberResult.rows.length === 0) {
+      const error = new Error("Member not found in this room");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    if (memberResult.rows[0].role === "owner") {
+      const error = new Error("Cannot change the owner's role");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const updateResult = await client.query(
+      `UPDATE room_members
+       SET role = $1
+       WHERE room_id = $2 AND user_id = $3
+       RETURNING user_id, role`,
+      [role, roomId, memberId]
+    );
+
+    await client.query("COMMIT");
+
+    return updateResult.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+export const removeMember = async ({
+  roomId,
+  ownerId,
+  memberId,
+}) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const roomResult = await client.query(
+      `SELECT id, owner_id, is_active
+       FROM rooms
+       WHERE id = $1
+       FOR UPDATE`,
+      [roomId]
+    );
+
+    if (roomResult.rows.length === 0) {
+      const error = new Error("Room not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const room = roomResult.rows[0];
+
+    if (room.owner_id !== ownerId) {
+      const error = new Error("Only the room owner can remove members");
+      error.statusCode = 403;
+      throw error;
+    }
+
+    if (!room.is_active) {
+      const error = new Error("Cannot remove members from a closed room");
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const memberResult = await client.query(
+      `DELETE FROM room_members
+       WHERE room_id = $1
+         AND user_id = $2
+         AND role <> 'owner'
+       RETURNING user_id`,
+      [roomId, memberId]
+    );
+
+    if (memberResult.rows.length === 0) {
+      const error = new Error("Member not found or cannot be removed");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    await client.query("COMMIT");
+
+    return memberResult.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+export const leaveRoom = async ({ roomId, userId }) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Lock the room to prevent concurrent membership changes.
+    const roomResult = await client.query(
+      `SELECT id, owner_id, is_active
+       FROM rooms
+       WHERE id = $1
+       FOR UPDATE`,
+      [roomId]
+    );
+
+    if (roomResult.rows.length === 0) {
+      const error = new Error("Room not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const room = roomResult.rows[0];
+
+    if (!room.is_active) {
+      const error = new Error("This room is already closed");
+      error.statusCode = 409;
+      throw error;
+    }
+
+    if (room.owner_id === userId) {
+      const error = new Error(
+        "Room owner cannot leave. Close the room instead."
+      );
+      error.statusCode = 403;
+      throw error;
+    }
+
+    const result = await client.query(
+      `DELETE FROM room_members
+       WHERE room_id = $1
+         AND user_id = $2
+       RETURNING user_id`,
+      [roomId, userId]
+    );
+
+    if (result.rows.length === 0) {
+      const error = new Error("You are not a member of this room");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    await client.query("COMMIT");
+
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
